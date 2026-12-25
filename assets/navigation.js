@@ -19,6 +19,36 @@
  document.addEventListener('click',e=>{if(!nav.contains(e.target))close();});
  window.addEventListener('resize',arrange);
  arrange();
+ // Text metrics may change after the menu has been laid out.
+ if(document.fonts && document.fonts.ready)document.fonts.ready.then(arrange);
+ window.addEventListener('load',arrange,{once:true});
+ if('ResizeObserver' in window){
+  const checkMenu=new ResizeObserver(()=>{
+   const reserve=button.classList.contains('hidden')?0:button.offsetWidth+10;
+   if(visible.children.length>1 && visible.scrollWidth>nav.clientWidth-reserve)arrange();
+  });
+  checkMenu.observe(visible);
+  checkMenu.observe(nav);
+ }
+
+ // Browser lazy loading can start several screens ahead of the first paper.
+ const figures=document.querySelectorAll('.paper-box-image img[data-src]');
+ function loadFigure(image){
+  image.src=image.dataset.src;
+  image.removeAttribute('data-src');
+ }
+ const observer='IntersectionObserver' in window && new IntersectionObserver(entries=>{
+  entries.forEach(entry=>{
+   if(!entry.isIntersecting)return;
+   observer.unobserve(entry.target);
+   loadFigure(entry.target);
+  });
+ },{rootMargin:'320px 0px'});
+ figures.forEach(image=>{
+  image.hidden=false;
+  if(observer)observer.observe(image);
+  else loadFigure(image);
+ });
 
  const language=document.querySelector('.language-switch');
  const destination=language.getAttribute('href');

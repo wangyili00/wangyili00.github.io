@@ -1,4 +1,12 @@
 /* User-specific identity, accessibility and image presentation. Layout comes from main.css. */
+/* Only the nine solid icons used by navigation, profile and playback. */
+@font-face{font-family:HomepageIcons;src:url("../fonts/site-icons.woff2") format("woff2");font-weight:900;font-display:swap}
+.fa,.fas{font-family:HomepageIcons,"Font Awesome 5 Free"}
+.paper-box .paper-box-image img[hidden]{display:none}
+.paper-box .paper-box-image img[data-src]{visibility:hidden}
+@media(min-width:925px){
+ .travel-map__canvas::before{content:"";position:absolute;inset:0;background:url("../../images/travel-world.webp") center/contain no-repeat}
+}
 .yili-avatar{width:165px;height:165px;border-radius:50%;background:#eef2f8;border:1px solid #f2f3f3;display:flex;align-items:center;justify-content:center;font-family:"Trebuchet MS",Helvetica,sans-serif;font-size:54px;color:#224b8d;box-sizing:border-box;margin:5px}.name-zh{display:block;font-size:.63em;font-weight:400;margin-top:7px;letter-spacing:.08em}.paper-box-image>div{width:100%}.paper-box .paper-box-image img{height:auto;object-fit:contain;display:block;background:white}.paper-links{font-size:.92em}.latest-paper{margin-top:1.5em;margin-bottom:0}.latest-paper .publication-venue{margin-top:4px}.preprints-title{margin-top:2em}.author__urls a,.page__content a{overflow-wrap:anywhere}a:focus-visible,button:focus-visible{outline:2px solid #224b8d;outline-offset:4px}.author__urls_sm a{margin-left:6px}.hidden-links a{color:#494e52}.greedy-nav button{cursor:pointer}.paper-box .paper-box-image a{display:block}
 @media(max-width:924px){.yili-avatar{width:75px;height:75px;font-size:25px;margin:0}.name-zh{font-size:.65em;margin-top:4px}.author__urls_sm a{font-size:0}.author__urls_sm a i{font-size:1.75rem}.author__urls_sm{white-space:nowrap}.sidebar .author__name{margin:0 0 8px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;scroll-behavior:auto!important}}

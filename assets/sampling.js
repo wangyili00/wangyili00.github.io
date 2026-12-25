@@ -1,7 +1,8 @@
 'use strict';
 (() => {
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const allowAutoplay = () => !motion.matches && !navigator.connection?.saveData;
+  const compact = window.matchMedia('(max-width: 924px), (pointer: coarse)');
+  const allowAutoplay = () => !motion.matches && !(navigator.connection && navigator.connection.saveData);
   const labels = {Play:'播放', Pause:'暂停', 'Full screen':'全屏', 'Exit full screen':'退出全屏'};
   function setButton(button, label, icon) {
     if (document.documentElement.lang.startsWith('zh')) label = labels[label] || label;
@@ -21,12 +22,19 @@
     const seek = controls.querySelector('input');
     const time = controls.querySelector('.sampling-time');
     let requested = allowAutoplay();
-    const rect = player.getBoundingClientRect();
-    let visible = rect.bottom > 0 && rect.top < window.innerHeight;
+    // Let layout settle before choosing which videos to download.
+    let visible = !('IntersectionObserver' in window);
+    let startTimer;
 
     video.muted = true;
     video.playsInline = true;
     video.autoplay = requested;
+    function loadVideo() {
+      if (video.hasAttribute('src') && !video.error) return;
+      const small = compact.matches && video.dataset.small;
+      video.src = small || video.dataset.src;
+      video.preload = 'auto';
+    }
     function progress() {
       if (!Number.isFinite(video.duration) || !video.duration) return;
       const position = video.currentTime;
@@ -44,27 +52,40 @@
         ? player.contains(document.fullscreenElement) : visible);
     }
     function showPlay() {
+      clearTimeout(startTimer);
       setButton(play, 'Play', 'play');
       player.classList.add('needs-play');
     }
     function playing() {
+      clearTimeout(startTimer);
       player.classList.remove('needs-play');
       setButton(play, 'Pause', 'pause');
     }
     function updatePlayback() {
       if (!requested || !onScreen()) {
+        clearTimeout(startTimer);
         video.pause();
         return;
       }
-      // Keep a blocked video actionable even on a phone without hover.
-      video.play().catch(() => {
-        if (video.paused && requested && onScreen()) showPlay();
-      });
+      loadVideo();
+      if (!video.paused && video.readyState >= 3) return;
+      // Some webviews neither start playback nor reject the play promise.
+      clearTimeout(startTimer);
+      startTimer = setTimeout(() => {
+        if (requested && onScreen() && (video.paused || video.readyState < 3)) showPlay();
+      }, 2200);
+      try {
+        const attempt = video.play();
+        if (attempt && attempt.catch) attempt.catch(() => {
+          if (video.paused && requested && onScreen()) showPlay();
+        });
+      } catch {
+        showPlay();
+      }
     }
     function toggle() {
-      requested = video.paused || !!video.error;
+      requested = video.paused || !!video.error || player.classList.contains('needs-play');
       visible = true;
-      if (video.error) video.load();
       updatePlayback();
     }
     video.addEventListener('playing', playing);
@@ -83,11 +104,13 @@
     const fullscreen = document.fullscreenEnabled && player.requestFullscreen;
     if (!fullscreen && !video.webkitEnterFullscreen) expand.hidden = true;
     expand.addEventListener('click', () => {
+      loadVideo();
       if (document.fullscreenElement === player) document.exitFullscreen();
       else if (fullscreen) player.requestFullscreen();
       else video.webkitEnterFullscreen();
     });
     document.addEventListener('fullscreenchange', () => {
+      player.classList.toggle('is-expanded', document.fullscreenElement === player);
       if (document.fullscreenElement === player) setButton(expand, 'Exit full screen', 'compress');
       else setButton(expand, 'Full screen', 'expand');
       updatePlayback();
@@ -110,23 +133,26 @@
     }
     play.addEventListener('click', toggle);
     video.addEventListener('click', () => {
-      if (touch && !document.fullscreenElement && !video.paused && !video.error) showBriefly();
+      if (touch && !document.fullscreenElement && !video.paused && !video.error && !player.classList.contains('needs-play')) showBriefly();
       else toggle();
     });
     document.addEventListener('visibilitychange', updatePlayback);
     window.addEventListener('pageshow', updatePlayback);
-    motion.addEventListener('change', () => {
+    document.addEventListener('WeixinJSBridgeReady', updatePlayback, {once:true});
+    function motionChanged() {
       video.autoplay = requested = allowAutoplay();
       if (!requested) showPlay();
       updatePlayback();
-    });
+    }
+    if (motion.addEventListener) motion.addEventListener('change', motionChanged);
+    else if (motion.addListener) motion.addListener(motionChanged);
     if ('IntersectionObserver' in window) {
       const observer = new IntersectionObserver(([entry]) => {
         visible = entry.isIntersecting;
         updatePlayback();
       });
       observer.observe(player);
-    } else visible = true;
+    }
 
     player.classList.add('enhanced');
     video.controls = false;
