@@ -1,123 +1,98 @@
 'use strict';
 (() => {
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  document.querySelectorAll('.sampling-player').forEach(connect);
+  const allowAutoplay = () => !motion.matches && !navigator.connection?.saveData;
+  const labels = {Play:'播放', Pause:'暂停', 'Full screen':'全屏', 'Exit full screen':'退出全屏'};
+  function setButton(button, label, icon) {
+    if (document.documentElement.lang.startsWith('zh')) label = labels[label] || label;
+    button.title = label;
+    button.setAttribute('aria-label', label);
+    button.firstElementChild.className = 'fas fa-' + icon;
+  }
+  const clock = seconds => Math.floor(seconds / 60) + ':' +
+    String(Math.floor(seconds % 60)).padStart(2, '0');
 
-  function connect(player) {
-    const gif = player.querySelector('.demo-gif');
-    const duration = Number(gif.dataset.duration);
-    const template = player.querySelector('template');
-    const clip = template.content.querySelector('video');
-    const comparison = template.content.querySelector('.step-comparison');
+  document.querySelectorAll('.sampling-player').forEach(player => {
+    const video = player.querySelector('video');
+    const comparison = player.querySelector('.step-comparison');
     const controls = player.querySelector('.sampling-controls');
     const play = controls.querySelector('[data-action="play"]');
     const expand = controls.querySelector('[data-action="expand"]');
     const seek = controls.querySelector('input');
     const time = controls.querySelector('.sampling-time');
-    const autoPlay = () => !motion.matches && !navigator.connection?.saveData;
-    let requested = autoPlay();
-    let visible = !('IntersectionObserver' in window);
-    let video, started, ticker, pendingSeek;
+    let requested = allowAutoplay();
+    const rect = player.getBoundingClientRect();
+    let visible = rect.bottom > 0 && rect.top < window.innerHeight;
 
-    const labels = {Play:'播放', Pause:'暂停', 'Full screen':'全屏', 'Exit full screen':'退出全屏'};
-    function setButton(button, label, icon) {
-      if (document.documentElement.lang.startsWith('zh')) label = labels[label] || label;
-      button.title = label;
-      button.setAttribute('aria-label', label);
-      button.firstElementChild.className = 'fas fa-' + icon;
-    }
-    const clock = seconds => Math.floor(seconds / 60) + ':' +
-      String(Math.floor(seconds % 60)).padStart(2, '0');
-    // Native GIFs have no playhead. Estimate the loop position until the first
-    // user action, then hand off to the seekable player at that position.
-    const loopTime = () => started ? (performance.now() - started) / 1000 % duration : 0;
+    video.muted = true;
+    video.playsInline = true;
+    video.autoplay = requested;
     function progress() {
-      const total = Number.isFinite(video?.duration) ? video.duration : duration;
-      const position = pendingSeek ?? video?.currentTime ?? loopTime();
-      if (comparison && video) comparison.hidden = position < total - 3;
-      seek.max = total;
+      if (!Number.isFinite(video.duration) || !video.duration) return;
+      const position = video.currentTime;
+      if (comparison) comparison.hidden = position < video.duration - 3;
+      seek.disabled = false;
+      seek.max = video.duration;
       seek.value = position;
-      seek.style.setProperty('--progress', (position / total) * 100 + '%');
-      time.textContent = clock(position) + ' / ' + clock(total);
+      seek.style.setProperty('--progress', (position / video.duration) * 100 + '%');
+      time.textContent = clock(position) + ' / ' + clock(video.duration);
       seek.setAttribute('aria-valuetext', time.textContent);
     }
+    function onScreen() {
+      if (video.webkitDisplayingFullscreen) return true;
+      return !document.hidden && (document.fullscreenElement
+        ? player.contains(document.fullscreenElement) : visible);
+    }
+    function showPlay() {
+      setButton(play, 'Play', 'play');
+      player.classList.add('needs-play');
+    }
+    function playing() {
+      player.classList.remove('needs-play');
+      setButton(play, 'Pause', 'pause');
+    }
     function updatePlayback() {
-      if (!video) {
-        clearInterval(ticker);
-        if (visible && !document.hidden) ticker = setInterval(progress, 200);
-        return;
-      }
-      if (!requested || document.hidden || (!visible && document.fullscreenElement !== player)
-          || (document.fullscreenElement && document.fullscreenElement !== player)) {
+      if (!requested || !onScreen()) {
         video.pause();
         return;
       }
+      // Keep a blocked video actionable even on a phone without hover.
       video.play().catch(() => {
-        if (!video.paused || !visible) return;
-        setButton(play, 'Play', 'play');
-        player.classList.add('needs-play');
+        if (video.paused && requested && onScreen()) showPlay();
       });
-    }
-    function seekTo(position) {
-      if (clip && !clip.readyState) {
-        pendingSeek = position;
-        if (clip.networkState !== clip.NETWORK_LOADING) clip.load();
-      } else {
-        video.currentTime = position;
-      }
-      progress();
-    }
-    // The original diagram and three-way video stay in an inert template, so
-    // neither renders or fetches media during ordinary GIF playback.
-    function activate(position = loopTime(), still = false) {
-      if (video) return;
-      clearInterval(ticker);
-      gif.replaceWith(template.content);
-      template.remove();
-      if (clip) {
-        clip.muted = true;
-        clip.controls = false;
-        clip.addEventListener('loadedmetadata', () => {
-          if (pendingSeek != null) {
-            clip.currentTime = pendingSeek;
-            pendingSeek = null;
-          }
-          progress();
-        });
-        clip.addEventListener('seeked', progress);
-      }
-      video = clip || unlearningDemo(player.querySelector('.memory-demo'), still);
-      video.addEventListener('play', () => {
-        player.classList.remove('needs-play');
-        setButton(play, 'Pause', 'pause');
-      });
-      video.addEventListener('pause', () => setButton(play, 'Play', 'play'));
-      video.addEventListener('timeupdate', progress);
-      if (!still) seekTo(position);
-      if (!requested) setButton(play, 'Play', 'play');
-      progress();
     }
     function toggle() {
-      requested = video ? video.paused : false;
+      requested = video.paused || !!video.error;
       visible = true;
-      activate();
+      if (video.error) video.load();
       updatePlayback();
     }
+    video.addEventListener('playing', playing);
+    video.addEventListener('pause', () => {
+      setButton(play, 'Play', 'play');
+      if (requested && onScreen() && video.paused) showPlay();
+    });
+    video.addEventListener('error', showPlay);
+    for (const event of ['loadedmetadata', 'timeupdate', 'seeked']) {
+      video.addEventListener(event, progress);
+    }
+    seek.addEventListener('input', () => {
+      video.currentTime = Number(seek.value);
+      progress();
+    });
     const fullscreen = document.fullscreenEnabled && player.requestFullscreen;
-    if (!fullscreen && !clip?.webkitEnterFullscreen) expand.hidden = true;
+    if (!fullscreen && !video.webkitEnterFullscreen) expand.hidden = true;
     expand.addEventListener('click', () => {
-      activate();
       if (document.fullscreenElement === player) document.exitFullscreen();
       else if (fullscreen) player.requestFullscreen();
-      else clip.webkitEnterFullscreen();
-      updatePlayback();
+      else video.webkitEnterFullscreen();
     });
     document.addEventListener('fullscreenchange', () => {
       if (document.fullscreenElement === player) setButton(expand, 'Exit full screen', 'compress');
       else setButton(expand, 'Full screen', 'expand');
       updatePlayback();
     });
-    // A tap exposes the buttons without pausing. Keep them available while seeking.
+
     let touch = false, hideTimer;
     function showBriefly() {
       clearTimeout(hideTimer);
@@ -134,47 +109,31 @@
       });
     }
     play.addEventListener('click', toggle);
-    player.addEventListener('click', event => {
-      if (!event.target.closest('.demo-gif,.memory-demo,.sampling-window')) return;
-      if (touch && !document.fullscreenElement) showBriefly();
+    video.addEventListener('click', () => {
+      if (touch && !document.fullscreenElement && !video.paused && !video.error) showBriefly();
       else toggle();
     });
-    seek.addEventListener('input', () => {
-      const position = Number(seek.value);
-      if (video) seekTo(position);
-      else {
-        activate(position);
-        updatePlayback();
-      }
-    });
     document.addEventListener('visibilitychange', updatePlayback);
+    window.addEventListener('pageshow', updatePlayback);
     motion.addEventListener('change', () => {
-      requested = autoPlay();
-      if (!requested) activate(0, true);
-      player.classList.toggle('needs-play', !requested);
+      video.autoplay = requested = allowAutoplay();
+      if (!requested) showPlay();
       updatePlayback();
     });
-    if (requested) {
-      setButton(play, 'Pause', 'pause');
-      const loaded = () => { started = performance.now(); };
-      const failed = () => { activate(0); updatePlayback(); };
-      if (gif.complete) gif.naturalWidth ? loaded() : failed();
-      else {
-        gif.addEventListener('load', loaded, {once:true});
-        gif.addEventListener('error', failed, {once:true});
-      }
-    } else activate(0, true);
     if ('IntersectionObserver' in window) {
       const observer = new IntersectionObserver(([entry]) => {
-        visible = entry.intersectionRatio >= 0.4;
+        visible = entry.isIntersecting;
         updatePlayback();
-      }, {threshold: [0, 0.4]});
+      });
       observer.observe(player);
-    } else updatePlayback();
-    player.classList.toggle('needs-play', !requested);
+    } else visible = true;
+
     player.classList.add('enhanced');
+    video.controls = false;
     controls.hidden = false;
-    seek.disabled = false;
+    if (!requested || video.error) showPlay();
+    else if (!video.paused) playing();
     progress();
-  }
+    updatePlayback();
+  });
 })();
