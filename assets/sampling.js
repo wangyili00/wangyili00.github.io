@@ -199,6 +199,9 @@
       startTimer = setTimeout(blocked, 2200);
       try {
         const attempt = video.play();
+        // An accepted gesture can leave play() pending while frames download.
+        // Do not issue another autoplay request merely because layout changed.
+        if (earlyStart && !video.paused) player.classList.remove('needs-play');
         if (attempt && attempt.catch) attempt.catch(blocked);
       } catch (error) {
         blocked(error);
@@ -344,9 +347,9 @@
           firstView.disconnect();
           if (!requested || document.hidden) return;
           visible = true;
-          const notStarted = video.paused || video.currentTime === startPosition;
           if (video.currentTime > .35 && !video.seeking) video.currentTime = 0;
-          if (notStarted) updatePlayback(true);
+          if (video.paused) updatePlayback();
+          else if (player.classList.contains('needs-play') && video.readyState >= 3) previewIfBlocked();
         });
         firstView.observe(player);
       }
