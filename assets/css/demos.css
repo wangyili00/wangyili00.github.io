@@ -4,6 +4,8 @@
 .sampling-player.enhanced:not(:fullscreen) .sampling-window,.memory-demo{aspect-ratio:1040/540;position:relative;overflow:hidden}
 .sampling-player.enhanced:not(:fullscreen) video{position:absolute;max-width:none;width:calc(100% * 1600/1040);top:calc(-100% * 66/540);left:calc(-100% * 542/1040)}
 .sampling-player{background:#fff;border:1px solid #dbe1e9;border-radius:5px;overflow:hidden}
+.sampling-player .demo-gif{display:block;width:100%;height:auto;aspect-ratio:1040/540;margin:0;cursor:pointer}
+.sampling-player.enhanced :is(.memory-demo,.sampling-window){cursor:pointer}
 .sampling-player video{display:block;width:100%;height:auto;aspect-ratio:20/9;background:#fff}
 .sampling-controls:not([hidden]){display:flex;align-items:center;gap:6px;border-top:1px solid #edf0f4;background:#f8fafc}
 .sampling-controls button{background:none;color:#224b8d;cursor:pointer;border:0;padding:0;height:42px;width:42px;flex:none}
@@ -98,8 +100,6 @@
 
 /* Keep the end title centered on the video even when full screen is letterboxed. */
 .sampling-window{position:relative}
-.sampling-frame{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.sampling-player:fullscreen .sampling-frame{display:none}
 .sampling-player.enhanced .sampling-window{container-type:size}
 .step-comparison:not([hidden]){
  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);

@@ -43,8 +43,8 @@
 /* Keep both questions and both players aligned as the text wraps. */
 .research-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:1.5em;row-gap:.38em}
 .research-example{display:grid;grid-template-rows:subgrid;grid-row:span 4;min-width:0}
-.page__content .research-topic{font-weight:bold;color:#224b8d;text-decoration:none;justify-self:start}
-.page__content .research-example h2{font-size:1.18em;line-height:1.28;margin:0 0 .3em;border:0;padding:0;text-wrap:balance}
+.page__content .research-topic{font-size:1.18em;line-height:1.28;font-weight:bold;color:#224b8d;text-decoration:none;justify-self:center;text-align:center}
+.page__content .research-example h2{font-size:1em;line-height:1.4;text-align:center;align-self:center;margin:0 0 .3em;border:0;padding:0;text-wrap:balance}
 .page__content .research-example p{margin:.25em 0 0;line-height:1.48;text-wrap:balance}
 @media(max-width:700px){
  .research-pair{grid-template-columns:minmax(0,1fr)}
@@ -59,7 +59,6 @@
 .language-switch i{font-size:.95em}
 html[lang="zh-CN"] .page__content{line-height:1.7}
 html[lang="zh-CN"] .paper-box .contribution,html[lang="zh-CN"] .research-example p{line-height:1.65}
-html[lang="zh-CN"] .research-example h2{line-height:1.4}
 html[lang="zh-CN"] .name-zh{letter-spacing:normal}
 html[lang="zh-CN"] .memory-answer{gap:.15cqw}
 html[lang="zh-CN"] .memory-answer span{padding:.2cqw .3cqw}
