@@ -13,17 +13,16 @@
   function readAddress() {
     const url = new URL(location.href);
     if (url.searchParams.has('v')) url.searchParams.delete('v');
-    let token = '';
-    if (url.hash.startsWith('#access=')) {
-      const fragment = new URLSearchParams(url.hash.slice(1));
-      token = fragment.get('access');
-      const section = fragment.get('section') || '';
+    let link = null;
+    if (url.hash.startsWith('#access=') || url.hash.startsWith('#password=')) {
+      link = new URLSearchParams(url.hash.slice(1));
+      const section = link.get('section') || '';
       url.hash = /^[a-zA-Z0-9_-]+$/.test(section) ? section : '';
     }
     if (url.href !== location.href) {
       history.replaceState(history.state, '', url.href);
     }
-    return token;
+    return link;
   }
 
   function hex(bytes) {
@@ -38,8 +37,15 @@
     openHomepage();
   }
 
-  async function checkLink(token) {
-    if (!/^[A-Za-z0-9_-]{32}$/.test(token) || !crypto.subtle) return;
+  async function checkLink(link) {
+    if (!crypto.subtle) return;
+    const password = link.get('password');
+    if (password !== null) {
+      if (password && await matches(password)) unlock();
+      return;
+    }
+    const token = link.get('access') || '';
+    if (!/^[A-Za-z0-9_-]{32}$/.test(token)) return;
     const bytes = new TextEncoder().encode('homepage-link:' + salt + ':' + token);
     const digest = await crypto.subtle.digest('SHA-256', bytes);
     if (hex(digest) === linkVerifier) unlock();
@@ -81,12 +87,12 @@
     }
   }
 
-  const firstToken = readAddress();
+  const initialLink = readAddress();
   window.addEventListener('hashchange', () => {
-    const token = readAddress();
+    const link = readAddress();
     if (entry.isConnected) {
       entry.querySelector('.access-language').hash = location.hash;
-      if (token) checkLink(token);
+      if (link) checkLink(link);
     }
   });
   let unlocked = false;
@@ -155,5 +161,5 @@
     input.focus();
   });
   submit.disabled = false;
-  if (firstToken) checkLink(firstToken);
+  if (initialLink) checkLink(initialLink);
 })();
