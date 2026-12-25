@@ -7,7 +7,6 @@
 
 /* Allow room for the sticky navigation when following a topic link. */
 .page__content [id]{scroll-margin-top:76px}
-.page__content .research-summary{text-wrap:balance}
 .research-summary span{white-space:nowrap}
 .page__content .topic-heading{font-weight:bold;color:#224b8d}
 .events a{text-decoration:none}
