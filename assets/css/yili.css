@@ -1,0 +1,78 @@
+/* User-specific identity, accessibility and image presentation. Layout comes from main.css. */
+.yili-avatar{width:165px;height:165px;border-radius:50%;background:#eef2f8;border:1px solid #f2f3f3;display:flex;align-items:center;justify-content:center;font-family:"Trebuchet MS",Helvetica,sans-serif;font-size:54px;color:#224b8d;box-sizing:border-box;margin:5px}.name-zh{display:block;font-size:.63em;font-weight:400;margin-top:7px;letter-spacing:.08em}.paper-box-image>div{width:100%}.paper-box .paper-box-image img{height:auto;object-fit:contain;display:block;background:white}.paper-links{font-size:.92em}.latest-paper{margin-top:1.5em;margin-bottom:0}.latest-paper .publication-venue{margin-top:4px}.preprints-title{margin-top:2em}.author__urls a,.page__content a{overflow-wrap:anywhere}a:focus-visible,button:focus-visible{outline:2px solid #224b8d;outline-offset:4px}.author__urls_sm a{margin-left:6px}.hidden-links a{color:#494e52}.greedy-nav button{cursor:pointer}.paper-box .paper-box-image a{display:block}
+@media(max-width:924px){.yili-avatar{width:75px;height:75px;font-size:25px;margin:0}.name-zh{font-size:.65em;margin-top:4px}.author__urls_sm a{font-size:0}.author__urls_sm a i{font-size:1.75rem}.author__urls_sm{white-space:nowrap}.sidebar .author__name{margin:0 0 8px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;scroll-behavior:auto!important}}
+
+.page__content h1[id],.page__content .anchor[id]{scroll-margin-top:75px}
+
+/* Allow room for the sticky navigation when following a topic link. */
+.page__content [id]{scroll-margin-top:76px}
+.page__content .research-summary{text-wrap:balance}
+.research-summary span{white-space:nowrap}
+.page__content .topic-heading{font-weight:bold;color:#224b8d}
+.events a{text-decoration:none}
+.page__content .events{margin-bottom:.4em}
+.events a{font-weight:bold}
+.earlier summary{color:#224b8d;cursor:pointer;font-size:.95em;display:list-item;width:fit-content}
+.earlier summary:hover,.earlier summary:focus-visible{text-decoration:underline}
+.page__content .topic-heading{margin:1.35em 0 .2em;font-size:1.17em}
+.page__content .paper-box{padding:1.35em 0}
+.page__content .paper-text-only{display:block;padding:1em 0}
+.paper-text-only .paper-box-text{max-width:100%;padding-left:0}
+.page__content .paper-box h3{font-size:1.05em;line-height:1.35;margin:.15em 0 .4em}
+.paper-box .paper-box-text p{margin:0 0 .45em;line-height:1.45}
+.paper-box .paper-box-text .paper-venue{color:#224b8d;font-size:.92em;font-weight:700;margin-bottom:.25em}
+.paper-box .paper-box-text .publication-authors{font-size:.94em;color:#555e68}
+.paper-box .paper-box-text .contribution{margin-bottom:0}
+.paper-box .paper-box-image img{width:100%;max-width:100%;box-shadow:0 1px 6px #132b4224}
+.page__content .service-title{font-size:1.04em;margin:1em 0 .35em}
+@media(max-width:767px){
+ .paper-box .paper-box-image{margin-top:1em}
+ .paper-box .paper-box-image>div{max-width:420px}
+ .page__content .paper-box{padding:1em 0 1.25em}
+}
+@media(max-width:600px){
+ .author__urls_sm a{margin-left:4px}
+ .author__urls_sm a i{font-size:1.35rem}
+}
+
+@media(max-width:924px){.sidebar .travel-map{display:none}}
+@media(max-width:540px){.email-contact a{display:inline-block;max-width:100%}}
+@media(max-width:365px){.author__content{min-width:0}.author__urls_sm a i{font-size:1.1rem}}
+
+
+/* Keep both questions and both players aligned as the text wraps. */
+.research-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:1.5em;row-gap:.38em}
+.research-example{display:grid;grid-template-rows:subgrid;grid-row:span 4;min-width:0}
+.page__content .research-topic{font-weight:bold;color:#224b8d;text-decoration:none;justify-self:start}
+.page__content .research-example h2{font-size:1.18em;line-height:1.28;margin:0 0 .3em;border:0;padding:0;text-wrap:balance}
+.page__content .research-example p{margin:.25em 0 0;line-height:1.48;text-wrap:balance}
+@media(max-width:700px){
+ .research-pair{grid-template-columns:minmax(0,1fr)}
+ .research-example+.research-example{margin-top:1.1em}
+}
+
+/* Keep the language link visible when navigation items move into the menu. */
+.masthead__menu{display:flex;align-items:center;gap:1rem}
+.masthead__menu .greedy-nav{min-width:0;flex:1}
+.masthead__menu .language-switch{display:inline-flex;align-items:center;gap:.42em;flex:none;font-size:.96em;font-weight:600;color:#224b8d;white-space:nowrap;padding:.5rem .45rem}
+.language-switch:hover,.language-switch:focus-visible{text-decoration:underline}
+.language-switch i{font-size:.95em}
+html[lang="zh-CN"] .page__content{line-height:1.7}
+html[lang="zh-CN"] .paper-box .contribution,html[lang="zh-CN"] .research-example p{line-height:1.65}
+html[lang="zh-CN"] .research-example h2{line-height:1.4}
+html[lang="zh-CN"] .name-zh{letter-spacing:normal}
+html[lang="zh-CN"] .memory-answer{gap:.15cqw}
+html[lang="zh-CN"] .memory-answer span{padding:.2cqw .3cqw}
+html[lang="zh-CN"] .memory-answer .masked{margin-inline:.38cqw}
+@media(max-width:600px){
+ .masthead__menu{gap:.45rem}
+ .masthead__menu .language-switch{padding-inline:.3rem}
+ .masthead__menu .visible-links a{margin-inline:.55rem}
+ .masthead__menu .hidden-links{max-width:calc(100vw - 1.25rem)}
+ html[lang="zh-CN"] .author__bio{font-size:.9em}
+}
+@media(max-width:360px){
+ .language-switch i{display:none}
+ html[lang="zh-CN"] .author__bio{font-size:.81em}
+}

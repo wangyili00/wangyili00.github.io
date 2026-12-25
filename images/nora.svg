@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <clipPath id="haddr-crop"><circle cx="60" cy="60" r="58"/></clipPath>
+      
+        <g clip-path="url(#haddr-crop)">
+          <circle cx="60" cy="60" r="58" fill="#e7f1fb"/>
+          <circle cx="91" cy="30" r="18" fill="#db842e" opacity=".48"/>
+          <path d="M0 97L28 58L49 87L90 51L124 78V121H0" fill="#3574c2" opacity=".24"/>
+          <path d="M20 101Q4 82 19 52Q11 36 31 26Q23 7 48 7Q68 8 65 24Q86 28 87 59Q106 84 87 105Z" fill="#243650"/>
+          <path d="M29 18C34 6 55 7 60 16M15 59Q10 77 21 91M19 47Q25 25 40 25" stroke="#3574c2" stroke-width="2.3" fill="none" opacity=".63"/>
+          <path d="M8 124Q13 98 32 93L47 87H69L85 94Q101 98 107 124" fill="#3574c2"/>
+          <path d="M47 74L47 89Q50 100 62 101Q74 98 72 91L67 75Z" fill="#f7cfa8"/>
+          <path d="M48 75L67 76L68 86Q53 86 48 80" fill="#db842e" opacity=".8"/>
+          <path d="M38 43Q52 27 76 40L83 53L82 66Q81 82 67 83Q45 83 38 63Q25 62 30 52Q34 48 38 52Z" fill="#f7cfa8"/>
+          <path d="M34 52Q24 33 47 26Q68 16 81 42Q57 43 49 32Q50 44 34 52Z" fill="#243650"/>
+          <g stroke="#243650" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M49 50Q54 48 58 50M73 49Q77 47 80 49M67 57L70 65L66 66M59 72Q65 76 71 71" stroke-width="1.6"/>
+            <g stroke-width="1.65"><circle cx="54" cy="58" r="9.6"/><circle cx="78" cy="57.5" r="8.7"/><path d="M64 57L69 57M44 56L35 53"/></g>
+            <path d="M55 56V59M78 55V58" stroke-width="2.6"/>
+          </g>
+          <circle cx="36" cy="63" r="3.6" fill="#db842e"/>
+          <path d="M27 58Q18 28 48 23Q73 18 85 42" fill="none" stroke="#db842e" stroke-width="4"/>
+          <g transform="rotate(-12 29 60)">
+            <rect x="20" y="47" width="19" height="27" rx="9" fill="#243650"/>
+            <rect x="18" y="49" width="16" height="23" rx="7" fill="#db842e"/>
+            <path d="M24 54V65" stroke="#f7cfa8" stroke-width="2.1" stroke-linecap="round"/>
+          </g>
+          <path d="M41 90Q50 104 63 104Q73 103 77 91M28 107L31 120M87 105L86 118" stroke="#243650" stroke-width="2" fill="none"/>
+          <path d="M24 70Q18 95 43 103Q54 108 50 120" stroke="#db842e" stroke-width="2" fill="none"/>
+        </g>
+</svg>
