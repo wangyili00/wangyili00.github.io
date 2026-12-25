@@ -152,3 +152,10 @@ html[lang^="zh"] .sampling-player.needs-play:not(.is-expanded) button[data-actio
  inset:50% auto auto 50%;transform:translate(-50%,-50%);
  width:min(100%,(100vh - 48px)*104/54);aspect-ratio:1040/540;
 }
+
+/* The animated fallback already contains the two-column crop and the end title. */
+.sampling-window .motion-preview{
+ position:absolute;inset:0;width:100%;height:100%;max-width:none;margin:0;
+ object-fit:contain;background:white;pointer-events:none;
+}
+.sampling-player.is-expanded .motion-preview{background:#101419}

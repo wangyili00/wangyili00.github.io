@@ -16,6 +16,11 @@
   document.querySelectorAll('.sampling-player').forEach(player => {
     const video = player.querySelector('video');
     const gif = player.querySelector('.demo-gif');
+    // WeChat can grant playback at bridge readiness or at touchend. A short
+    // swipe can end before momentum scrolls the molecular demo into view.
+    const earlyStart = video && player.closest('#moses-sampling') && /MicroMessenger/i.test(navigator.userAgent);
+    const lead = earlyStart ? 360 : 0;
+    let preview, previewStart;
     let media = video;
     let gifStart, ticker, pendingPosition;
     const comparison = player.querySelector('.step-comparison');
@@ -43,6 +48,7 @@
     }
     // GIF playback is native. Estimate the loop time only for the controls.
     function progress() {
+      if (previewStart != null) return;
       const duration = media ? media.duration : Number(gif.dataset.duration);
       if (!Number.isFinite(duration) || !duration) return;
       const position = media ? media.currentTime :
@@ -62,10 +68,50 @@
     }
     function showPlay() {
       clearTimeout(startTimer);
+      if (previewStart != null) return;
       setButton(play, 'Play', 'play');
       player.classList.add('needs-play');
     }
+    // The fallback has the same two panels and final caption as the inline
+    // movie. Its URL is never requested on a successful autoplay.
+    function previewPosition() {
+      return (performance.now() - previewStart) / 1000 % (video.duration || 13.2);
+    }
+    function removePreview() {
+      if (!preview) return;
+      preview.remove();
+      preview = null;
+      previewStart = null;
+      clearInterval(ticker);
+      progress();
+    }
+    function previewIfBlocked() {
+      if (!earlyStart || !allowAutoplay() || preview || !inViewport(0)) return;
+      const image = preview = new Image();
+      image.className = 'motion-preview';
+      image.alt = '';
+      image.onload = () => {
+        if (preview !== image) return;
+        if (!requested || !onScreen() || !allowAutoplay() ||
+            (!video.paused && video.currentTime !== startPosition)) return removePreview();
+        previewStart = performance.now();
+        player.querySelector('.sampling-window').append(image);
+        comparison.hidden = true;
+        player.classList.remove('needs-play');
+        setButton(play, 'Pause', 'pause');
+        ticker = setInterval(() => {
+          const position = previewPosition();
+          seek.value = position;
+          seek.style.setProperty('--progress', (position / seek.max) * 100 + '%');
+          time.textContent = clock(position) + ' / 0:13';
+          seek.setAttribute('aria-valuetext', time.textContent);
+        }, 200);
+      };
+      image.onerror = () => { if (preview === image) removePreview(); };
+      image.src = video.dataset.preview;
+    }
     function playing() {
+      removePreview();
       player.classList.remove('needs-play');
       setButton(play, 'Pause', 'pause');
     }
@@ -124,35 +170,46 @@
       if (!requested || !onScreen()) {
         ++attemptId;
         clearTimeout(startTimer);
+        removePreview();
         media.pause();
         return;
       }
       if (!video) return media.play();
       loadVideo();
+      if (previewStart != null && video.readyState > 0) video.currentTime = previewPosition();
       if (!video.paused && !player.classList.contains('needs-play') &&
           !(retry === true && video.currentTime === startPosition)) return;
       // A webview can fire 'playing' yet leave the first frame frozen.
       const id = ++attemptId;
       startPosition = video.currentTime;
-      const blocked = () => {
-        if (id === attemptId && requested && onScreen() &&
-            (video.paused || video.currentTime === startPosition)) showPlay();
+      const blocked = error => {
+        if (id !== attemptId || !requested || !onScreen() ||
+            (!video.paused && video.currentTime !== startPosition)) return;
+        // Wait for usable frames instead of treating slow downloads as denial.
+        if (earlyStart && !error && video.readyState < 3 && !video.error) {
+          video.addEventListener('canplay', () => {
+            if (id === attemptId) startTimer = setTimeout(blocked, 1200);
+          }, {once:true});
+          return;
+        }
+        showPlay();
+        if (!error || error.name === 'NotAllowedError') previewIfBlocked();
       };
       clearTimeout(startTimer);
       startTimer = setTimeout(blocked, 2200);
       try {
         const attempt = video.play();
         if (attempt && attempt.catch) attempt.catch(blocked);
-      } catch {
-        blocked();
+      } catch (error) {
+        blocked(error);
       }
     }
     // Bridge readiness and a real touch can precede the observer callback.
     // Check the layout synchronously so play() stays inside that event.
-    function inViewport() {
+    function inViewport(margin = lead) {
       const rect = player.getBoundingClientRect();
       return rect.width > 0 && rect.height > 0 && rect.bottom > 0 &&
-        rect.top < window.innerHeight && rect.right > 0 && rect.left < window.innerWidth;
+        rect.top < window.innerHeight + margin && rect.right > 0 && rect.left < window.innerWidth;
     }
     function retryVisible() {
       if (!requested || document.hidden) return;
@@ -182,7 +239,11 @@
         else controlGif(Number(seek.value));
         return;
       }
-      requested = media.paused || !!media.error || player.classList.contains('needs-play');
+      if (previewStart != null) {
+        if (video.readyState > 0) video.currentTime = previewPosition();
+        requested = false;
+        setButton(play, 'Play', 'play');
+      } else requested = media.paused || !!media.error || player.classList.contains('needs-play');
       if (video) video.autoplay = requested;
       updatePlayback();
     }
@@ -193,7 +254,7 @@
             player.classList.contains('needs-play')) playing();
       });
       video.addEventListener('pause', () => {
-        if (!video.paused) return;
+        if (!video.paused || previewStart != null) return;
         setButton(play, 'Play', 'play');
         if (requested && onScreen()) showPlay();
       });
@@ -209,14 +270,19 @@
       gif.addEventListener('error', () => { if (!media && !seek.hidden) controlGif(0); });
     }
     seek.addEventListener('input', () => {
-      if (!media) return controlGif(Number(seek.value));
-      media.currentTime = Number(seek.value);
+      const position = Number(seek.value);
+      if (!media) return controlGif(position);
+      const wasPreview = previewStart != null;
+      removePreview();
+      media.currentTime = position;
+      if (wasPreview) updatePlayback(true);
       progress();
     });
     const fullscreen = document.fullscreenEnabled && player.requestFullscreen;
     if (!fullscreen && !(video && video.webkitEnterFullscreen)) expand.hidden = true;
     expand.addEventListener('click', () => {
       if (video) loadVideo();
+      if (previewStart != null) updatePlayback(true);
       if (document.fullscreenElement === player) document.exitFullscreen();
       else if (fullscreen) player.requestFullscreen();
       else video.webkitEnterFullscreen();
@@ -245,6 +311,11 @@
     }
     play.addEventListener('click', toggle);
     player.querySelector('.sampling-window').addEventListener('click', () => {
+      if (previewStart != null) {
+        showBriefly();
+        updatePlayback(true);
+        return;
+      }
       if (touch && requested && !document.fullscreenElement && !player.classList.contains('needs-play')) showBriefly();
       else toggle();
     });
@@ -263,8 +334,22 @@
       const observer = new IntersectionObserver(([entry]) => {
         visible = entry.isIntersecting;
         updatePlayback();
-      });
+      }, {rootMargin:'0px 0px ' + lead + 'px 0px'});
       observer.observe(player);
+      if (earlyStart) {
+        // Show the whole 15-step sequence even if playback was unlocked while
+        // the visitor was still reading the top of the page.
+        const firstView = new IntersectionObserver(([entry]) => {
+          if (!entry.isIntersecting) return;
+          firstView.disconnect();
+          if (!requested || document.hidden) return;
+          visible = true;
+          const notStarted = video.paused || video.currentTime === startPosition;
+          if (video.currentTime > .35 && !video.seeking) video.currentTime = 0;
+          if (notStarted) updatePlayback(true);
+        });
+        firstView.observe(player);
+      }
     }
 
     player.classList.add('enhanced');
