@@ -62,6 +62,8 @@
 /* Keep the language link visible when navigation items move into the menu. */
 .masthead__menu{display:flex;align-items:center;gap:1rem}
 .masthead__menu .greedy-nav{min-width:0;flex:1}
+/* Before the menu folds, its full width can inflate the mobile viewport. */
+.masthead__menu .greedy-nav:not(.nav-ready){overflow:hidden}
 .masthead__menu .language-switch{display:inline-flex;align-items:center;gap:.42em;flex:none;font-size:.96em;font-weight:600;color:#224b8d;white-space:nowrap;padding:.5rem .45rem}
 .language-switch:hover,.language-switch:focus-visible{text-decoration:underline}
 .language-switch i{font-size:.95em}

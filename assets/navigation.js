@@ -19,6 +19,7 @@
  document.addEventListener('click',e=>{if(!nav.contains(e.target))close();});
  window.addEventListener('resize',arrange);
  arrange();
+ nav.classList.add('nav-ready');
  // Text metrics may change after the menu has been laid out.
  if(document.fonts && document.fonts.ready)document.fonts.ready.then(arrange);
  window.addEventListener('load',arrange,{once:true});
