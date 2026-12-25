@@ -1,14 +1,15 @@
 'use strict';
 
 // The diagram illustrates the idea of targeted unlearning. The paths are schematic.
-function unlearningDemo(root, reducedMotion) {
+export function unlearningDemo(root) {
   const end = 12000;
   const checkStart = 7750;
-  // WebKit can apply page zoom twice to typography expressed in cqw units.
-  new ResizeObserver(([entry]) => {
-    root.style.setProperty('--demo-unit', entry.contentRect.width / 100 + 'px');
-  }).observe(root);
-  let now = reducedMotion ? end : 0;
+  // Scale the original drawing even in webviews without container units.
+  const fit = () => root.style.setProperty('--demo-unit', root.clientWidth / 100 + 'px');
+  fit();
+  if ('ResizeObserver' in window) new ResizeObserver(fit).observe(root);
+  else window.addEventListener('resize', fit);
+  let now = 0;
   const ns = 'http://www.w3.org/2000/svg';
   const box = root.querySelector('.memory-paths');
   function shape(parent, tag, attrs = {}) {
