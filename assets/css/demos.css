@@ -65,6 +65,22 @@
 .sampling-player:not(.is-expanded) .sampling-controls button,
 .sampling-player:not(.is-expanded) .sampling-controls input{pointer-events:var(--control-events,none)}
 
+/* If playback is blocked, turn the existing play control into a clear tap target. */
+.sampling-player.needs-play:not(.is-expanded) .sampling-controls:not([hidden]){
+ top:0;align-items:flex-end;justify-content:flex-end
+}
+.sampling-player.needs-play:not(.is-expanded) button[data-action="play"]{
+ position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;
+ width:auto;padding:0 17px;gap:8px;align-items:center;white-space:nowrap;
+ color:white;background:#173e7cef;border-radius:24px;box-shadow:0 2px 10px #16386330;
+ font:600 14px/1.25 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif
+}
+.sampling-player.needs-play:not(.is-expanded) button[data-action="play"] i{
+ color:inherit;background:none;box-shadow:none;width:14px;font-size:13px
+}
+.sampling-player.needs-play:not(.is-expanded) button[data-action="play"]::after{content:"Tap to play"}
+html[lang^="zh"] .sampling-player.needs-play:not(.is-expanded) button[data-action="play"]::after{content:"点击播放"}
+
 /* Keep the end title centered on the video even when full screen is letterboxed. */
 .sampling-window{position:relative}
 .sampling-player.enhanced .sampling-window{container-type:inline-size}

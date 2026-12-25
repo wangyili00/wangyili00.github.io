@@ -24,8 +24,9 @@
     let requested = allowAutoplay();
     // Let layout settle before choosing which videos to download.
     let visible = !('IntersectionObserver' in window);
-    let startTimer;
+    let startTimer, startPosition, attemptId = 0;
 
+    video.defaultMuted = true;
     video.muted = true;
     video.playsInline = true;
     video.autoplay = requested;
@@ -57,38 +58,63 @@
       player.classList.add('needs-play');
     }
     function playing() {
-      clearTimeout(startTimer);
       player.classList.remove('needs-play');
       setButton(play, 'Pause', 'pause');
     }
-    function updatePlayback() {
+    function updatePlayback(retry = false) {
       if (!requested || !onScreen()) {
+        ++attemptId;
         clearTimeout(startTimer);
         video.pause();
         return;
       }
       loadVideo();
-      if (!video.paused && video.readyState >= 3) return;
-      // Some webviews neither start playback nor reject the play promise.
+      if (!video.paused && !player.classList.contains('needs-play') &&
+          !(retry === true && video.currentTime === startPosition)) return;
+      // A webview can fire 'playing' yet leave the first frame frozen.
+      const id = ++attemptId;
+      startPosition = video.currentTime;
+      const blocked = () => {
+        if (id === attemptId && requested && onScreen() &&
+            (video.paused || video.currentTime === startPosition)) showPlay();
+      };
       clearTimeout(startTimer);
-      startTimer = setTimeout(() => {
-        if (requested && onScreen() && (video.paused || video.readyState < 3)) showPlay();
-      }, 2200);
+      startTimer = setTimeout(blocked, 2200);
       try {
         const attempt = video.play();
-        if (attempt && attempt.catch) attempt.catch(() => {
-          if (video.paused && requested && onScreen()) showPlay();
-        });
+        if (attempt && attempt.catch) attempt.catch(blocked);
       } catch {
-        showPlay();
+        blocked();
       }
+    }
+    // Bridge readiness and a real touch can precede the observer callback.
+    // Check the layout synchronously so play() stays inside that event.
+    function retryVisible() {
+      if (!requested || document.hidden) return;
+      const rect = player.getBoundingClientRect();
+      visible = rect.width > 0 && rect.height > 0 && rect.bottom > 0 &&
+        rect.top < window.innerHeight && rect.right > 0 && rect.left < window.innerWidth;
+      if (onScreen()) updatePlayback(true);
+    }
+    function retryOnGesture(event) {
+      if (!event.isTrusted || !requested || player.contains(event.target)) return;
+      if (!video.paused && video.currentTime !== startPosition &&
+          !player.classList.contains('needs-play')) return;
+      const control = event.target.closest('a, button, input, select, textarea');
+      if (control && !control.matches('.needs-play [data-action="play"]')) return;
+      retryVisible();
     }
     function toggle() {
       requested = video.paused || !!video.error || player.classList.contains('needs-play');
+      video.autoplay = requested;
       visible = true;
       updatePlayback();
     }
     video.addEventListener('playing', playing);
+    video.addEventListener('timeupdate', () => {
+      if (!video.paused && !video.seeking && video.currentTime > 0 &&
+          player.classList.contains('needs-play')) playing();
+    });
     video.addEventListener('pause', () => {
       setButton(play, 'Play', 'play');
       if (requested && onScreen() && video.paused) showPlay();
@@ -138,7 +164,9 @@
     });
     document.addEventListener('visibilitychange', updatePlayback);
     window.addEventListener('pageshow', updatePlayback);
-    document.addEventListener('WeixinJSBridgeReady', updatePlayback, {once:true});
+    document.addEventListener('WeixinJSBridgeReady', retryVisible, {once:true});
+    document.addEventListener('touchend', retryOnGesture, {passive:true});
+    document.addEventListener('click', retryOnGesture);
     function motionChanged() {
       video.autoplay = requested = allowAutoplay();
       if (!requested) showPlay();
@@ -160,6 +188,7 @@
     if (!requested || video.error) showPlay();
     else if (!video.paused) playing();
     progress();
-    updatePlayback();
+    if (window.WeixinJSBridge) retryVisible();
+    else updatePlayback();
   });
 })();
