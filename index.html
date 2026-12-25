@@ -50,6 +50,11 @@
       <div class="sampling-window">
         <picture>
           <source media="(prefers-reduced-motion: reduce), (prefers-reduced-data: reduce)" srcset="images/unlearning-en-cover.webp">
+          <script>
+            // Select the still before the browser can start downloading the GIF.
+            if (navigator.connection && navigator.connection.saveData)
+              document.currentScript.previousElementSibling.media = 'all';
+          </script>
           <img class="demo-gif" width="624" height="324" loading="lazy" decoding="async"
                src="assets/unlearning-en.gif" data-duration="12" alt="Fictional example. What’s Nora’s home address? A red cross marks a privacy leak when the model reveals 17 Cedar Lane. Orange scissors indicate unlearning. A green check shows that the model no longer reveals her address in this example." aria-describedby="unlearning-description">
         </picture>

@@ -50,6 +50,11 @@
       <div class="sampling-window">
         <picture>
           <source media="(prefers-reduced-motion: reduce), (prefers-reduced-data: reduce)" srcset="../images/unlearning-zh-cover.webp">
+          <script>
+            // Select the still before the browser can start downloading the GIF.
+            if (navigator.connection && navigator.connection.saveData)
+              document.currentScript.previousElementSibling.media = 'all';
+          </script>
           <img class="demo-gif" width="624" height="324" loading="lazy" decoding="async"
                src="../assets/unlearning-zh.gif" data-duration="12" alt="虚构示例。诺拉的住址是什么？模型给出雪松巷 17 号，红叉表示隐私泄露。橙色剪刀表示正在遗忘。再次提问时，模型不再给出住址，绿勾表示本次回答没有泄露隐私。" aria-describedby="unlearning-description">
         </picture>
