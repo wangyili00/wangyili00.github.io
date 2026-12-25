@@ -15,8 +15,9 @@
 
   document.querySelectorAll('.sampling-player').forEach(player => {
     const video = player.querySelector('video');
-    const diagram = /MicroMessenger/i.test(navigator.userAgent) && player.querySelector('.memory-fallback');
+    const gif = player.querySelector('.demo-gif');
     let media = video;
+    let gifStart, ticker, pendingPosition;
     const comparison = player.querySelector('.step-comparison');
     const controls = player.querySelector('.sampling-controls');
     const play = controls.querySelector('[data-action="play"]');
@@ -28,29 +29,34 @@
     let visible = !('IntersectionObserver' in window);
     let startTimer, startPosition, attemptId = 0;
 
-    video.defaultMuted = true;
-    video.muted = true;
-    video.playsInline = true;
-    video.autoplay = requested;
+    if (video) {
+      video.defaultMuted = true;
+      video.muted = true;
+      video.playsInline = true;
+      video.autoplay = requested;
+    }
     function loadVideo() {
       if (video.hasAttribute('src') && !video.error) return;
       const small = compact.matches && video.dataset.small;
       video.src = small || video.dataset.src;
       video.preload = 'auto';
     }
+    // GIF playback is native. Estimate the loop time only for the controls.
     function progress() {
-      if (!Number.isFinite(media.duration) || !media.duration) return;
-      const position = media.currentTime;
-      if (comparison) comparison.hidden = position < media.duration - 3;
+      const duration = media ? media.duration : Number(gif.dataset.duration);
+      if (!Number.isFinite(duration) || !duration) return;
+      const position = media ? media.currentTime :
+        (gifStart == null ? 0 : (performance.now() - gifStart) / 1000 % duration);
+      if (comparison) comparison.hidden = position < duration - 3;
       seek.disabled = false;
-      seek.max = media.duration;
+      seek.max = duration;
       seek.value = position;
-      seek.style.setProperty('--progress', (position / media.duration) * 100 + '%');
-      time.textContent = clock(position) + ' / ' + clock(media.duration);
+      seek.style.setProperty('--progress', (position / duration) * 100 + '%');
+      time.textContent = clock(position) + ' / ' + clock(duration);
       seek.setAttribute('aria-valuetext', time.textContent);
     }
     function onScreen() {
-      if (video.webkitDisplayingFullscreen) return true;
+      if (video && video.webkitDisplayingFullscreen) return true;
       return !document.hidden && (document.fullscreenElement
         ? player.contains(document.fullscreenElement) : visible);
     }
@@ -63,73 +69,82 @@
       player.classList.remove('needs-play');
       setButton(play, 'Pause', 'pause');
     }
-    // The diagram is the source of the first recording. Load it only after
-    // WeChat blocks playback, keeping native video if a retry already worked.
-    function blockedByWebview() {
-      if (!diagram || !allowAutoplay() || document.fullscreenElement ||
-          video.webkitDisplayingFullscreen || !inViewport()) return showPlay();
-      const id = ++attemptId;
-      const position = video.currentTime;
-      clearTimeout(startTimer);
-      import('./unlearning.js?v=17').then(({unlearningDemo}) => {
-        if (id !== attemptId || !requested || !onScreen() || !allowAutoplay() ||
-            (!video.paused && video.currentTime !== position)) return;
-        const drawing = diagram.content.firstElementChild.cloneNode(true);
-        drawing.setAttribute('aria-label', video.getAttribute('aria-label'));
-        drawing.setAttribute('aria-describedby', video.getAttribute('aria-describedby'));
-        player.querySelector('.sampling-window').append(drawing);
-        try {
-          media = unlearningDemo(drawing);
-        } catch {
-          drawing.remove();
-          showPlay();
-          return;
-        }
-        video.autoplay = false;
-        video.pause();
-        video.remove();
-        video.removeAttribute('src');
-        video.load();
-        if (!fullscreen) expand.hidden = true;
-        media.currentTime = position;
-        media.addEventListener('timeupdate', progress);
-        media.addEventListener('play', playing);
-        media.addEventListener('pause', () => setButton(play, 'Play', 'play'));
-        progress();
-        updatePlayback();
-      }).catch(() => {
-        if (id === attemptId && video.paused && requested) showPlay();
-      });
+    // Only manual pausing or seeking needs the original interactive drawing.
+    // This keeps the molecular demo as the page's only video, even on WeChat.
+    async function controlGif(position) {
+      const loading = pendingPosition != null;
+      pendingPosition = position;
+      clearInterval(ticker);
+      if (loading) return;
+      const picture = gif.parentElement;
+      const template = player.querySelector('.memory-controls-source');
+      const drawing = template.content.firstElementChild.cloneNode(true);
+      drawing.setAttribute('aria-label', gif.alt);
+      drawing.setAttribute('aria-describedby', gif.getAttribute('aria-describedby'));
+      try {
+        const {unlearningDemo} = await import('./unlearning.js?v=17');
+        picture.after(drawing);
+        media = unlearningDemo(drawing);
+      } catch {
+        drawing.remove();
+        pendingPosition = null;
+        // If the optional script cannot load, keep native start/stop available.
+        seek.disabled = true;
+        seek.hidden = true;
+        useGif();
+        return;
+      }
+      picture.remove();
+      template.remove();
+      media.currentTime = pendingPosition;
+      pendingPosition = null;
+      media.addEventListener('timeupdate', progress);
+      media.addEventListener('play', playing);
+      media.addEventListener('pause', () => setButton(play, 'Play', 'play'));
+      if (!requested) setButton(play, 'Play', 'play');
+      progress();
+      updatePlayback();
+    }
+    function useGif() {
+      const source = gif.parentElement.querySelector('source');
+      source.media = requested ? 'not all' : 'all';
+      gifStart = null;
+      if (requested) playing();
+      else showPlay();
+      updatePlayback();
     }
     function updatePlayback(retry = false) {
+      if (!media) {
+        clearInterval(ticker);
+        if (requested && onScreen() && pendingPosition == null && !seek.hidden) {
+          ticker = setInterval(progress, 200);
+        }
+        return;
+      }
       if (!requested || !onScreen()) {
         ++attemptId;
         clearTimeout(startTimer);
         media.pause();
         return;
       }
-      if (media !== video) return media.play();
+      if (!video) return media.play();
       loadVideo();
       if (!video.paused && !player.classList.contains('needs-play') &&
           !(retry === true && video.currentTime === startPosition)) return;
       // A webview can fire 'playing' yet leave the first frame frozen.
       const id = ++attemptId;
       startPosition = video.currentTime;
-      const blocked = error => {
-        if (id !== attemptId || !requested || !onScreen() ||
-            (!video.paused && video.currentTime !== startPosition)) return;
-        // A stalled download isn't an autoplay refusal. Only infer a silent
-        // block when the player has buffered frames and still never starts.
-        if (error ? error.name === 'NotAllowedError' : video.readyState >= 3) blockedByWebview();
-        else showPlay();
+      const blocked = () => {
+        if (id === attemptId && requested && onScreen() &&
+            (video.paused || video.currentTime === startPosition)) showPlay();
       };
       clearTimeout(startTimer);
       startTimer = setTimeout(blocked, 2200);
       try {
         const attempt = video.play();
         if (attempt && attempt.catch) attempt.catch(blocked);
-      } catch (error) {
-        blocked(error);
+      } catch {
+        blocked();
       }
     }
     // Bridge readiness and a real touch can precede the observer callback.
@@ -140,7 +155,7 @@
         rect.top < window.innerHeight && rect.right > 0 && rect.left < window.innerWidth;
     }
     function retryVisible() {
-      if (media !== video || !requested || document.hidden) return;
+      if (!requested || document.hidden) return;
       visible = inViewport();
       if (onScreen()) updatePlayback(true);
     }
@@ -149,7 +164,7 @@
     let scrollStart;
     player.addEventListener('touchstart', () => { scrollStart = window.scrollY; }, {passive:true});
     function retryOnGesture(event) {
-      if (!event.isTrusted || media !== video || !requested) return;
+      if (!event.isTrusted || !requested) return;
       const scrolled = event.type === 'touchend' && Math.abs(window.scrollY - scrollStart) > 8;
       if (player.contains(event.target) && !scrolled) return;
       if (!video.paused && video.currentTime !== startPosition &&
@@ -159,37 +174,49 @@
       retryVisible();
     }
     function toggle() {
-      requested = media.paused || !!media.error || player.classList.contains('needs-play');
-      video.autoplay = media === video && requested;
       visible = true;
+      if (!media) {
+        requested = !requested;
+        if (pendingPosition != null) return;
+        if (requested || seek.hidden) useGif();
+        else controlGif(Number(seek.value));
+        return;
+      }
+      requested = media.paused || !!media.error || player.classList.contains('needs-play');
+      if (video) video.autoplay = requested;
       updatePlayback();
     }
-    video.addEventListener('playing', () => { if (media === video) playing(); });
-    video.addEventListener('timeupdate', () => {
-      if (!video.paused && !video.seeking && video.currentTime > 0 &&
-          player.classList.contains('needs-play')) playing();
-    });
-    video.addEventListener('pause', () => {
-      if (media !== video || !video.paused) return;
-      setButton(play, 'Play', 'play');
-      if (!requested || !onScreen()) return;
-      // Some clients pause the first movie as soon as the second starts.
-      const other = diagram && document.querySelector('#moses-sampling video');
-      if (other && !other.paused && !video.error) blockedByWebview();
-      else showPlay();
-    });
-    video.addEventListener('error', () => { if (media === video) showPlay(); });
-    for (const event of ['loadedmetadata', 'timeupdate', 'seeked']) {
-      video.addEventListener(event, progress);
+    if (video) {
+      video.addEventListener('playing', playing);
+      video.addEventListener('timeupdate', () => {
+        if (!video.paused && !video.seeking && video.currentTime > 0 &&
+            player.classList.contains('needs-play')) playing();
+      });
+      video.addEventListener('pause', () => {
+        if (!video.paused) return;
+        setButton(play, 'Play', 'play');
+        if (requested && onScreen()) showPlay();
+      });
+      video.addEventListener('error', showPlay);
+      for (const event of ['loadedmetadata', 'timeupdate', 'seeked']) {
+        video.addEventListener(event, progress);
+      }
+      document.addEventListener('WeixinJSBridgeReady', retryVisible, {once:true});
+      document.addEventListener('touchend', retryOnGesture, {passive:true});
+      document.addEventListener('click', retryOnGesture);
+    } else {
+      gif.addEventListener('load', () => { if (requested) gifStart = performance.now(); });
+      gif.addEventListener('error', () => { if (!media && !seek.hidden) controlGif(0); });
     }
     seek.addEventListener('input', () => {
+      if (!media) return controlGif(Number(seek.value));
       media.currentTime = Number(seek.value);
       progress();
     });
     const fullscreen = document.fullscreenEnabled && player.requestFullscreen;
-    if (!fullscreen && !video.webkitEnterFullscreen) expand.hidden = true;
+    if (!fullscreen && !(video && video.webkitEnterFullscreen)) expand.hidden = true;
     expand.addEventListener('click', () => {
-      if (media === video) loadVideo();
+      if (video) loadVideo();
       if (document.fullscreenElement === player) document.exitFullscreen();
       else if (fullscreen) player.requestFullscreen();
       else video.webkitEnterFullscreen();
@@ -218,17 +245,15 @@
     }
     play.addEventListener('click', toggle);
     player.querySelector('.sampling-window').addEventListener('click', () => {
-      if (touch && !document.fullscreenElement && !media.paused && !media.error && !player.classList.contains('needs-play')) showBriefly();
+      if (touch && requested && !document.fullscreenElement && !player.classList.contains('needs-play')) showBriefly();
       else toggle();
     });
     document.addEventListener('visibilitychange', updatePlayback);
     window.addEventListener('pageshow', updatePlayback);
-    document.addEventListener('WeixinJSBridgeReady', retryVisible, {once:true});
-    document.addEventListener('touchend', retryOnGesture, {passive:true});
-    document.addEventListener('click', retryOnGesture);
     function motionChanged() {
       requested = allowAutoplay();
-      video.autoplay = media === video && requested;
+      if (!media) return useGif();
+      if (video) video.autoplay = requested;
       if (!requested) showPlay();
       updatePlayback();
     }
@@ -243,12 +268,20 @@
     }
 
     player.classList.add('enhanced');
-    video.controls = false;
     controls.hidden = false;
-    if (!requested || video.error) showPlay();
-    else if (!video.paused) playing();
+    if (video) {
+      video.controls = false;
+      if (!requested || video.error) showPlay();
+      else if (!video.paused) playing();
+      if (window.WeixinJSBridge) retryVisible();
+      else updatePlayback();
+    } else {
+      useGif();
+      if (gif.complete && requested) {
+        if (gif.naturalWidth) gifStart = performance.now();
+        else controlGif(0);
+      }
+    }
     progress();
-    if (window.WeixinJSBridge) retryVisible();
-    else updatePlayback();
   });
 })();

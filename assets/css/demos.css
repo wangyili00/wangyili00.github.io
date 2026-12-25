@@ -4,11 +4,13 @@
 .sampling-player.enhanced:not(.is-expanded) .sampling-window{width:100%;position:relative;overflow:hidden}
 /* Reserve the video box before metadata arrives even in older in-app browsers. */
 .sampling-player.enhanced:not(.is-expanded) .sampling-window::before{content:"";display:block;padding-top:51.923077%}
-.sampling-player.enhanced:not(.is-expanded) video{position:absolute;top:0;left:0;width:100%;height:100%}
+.sampling-player.enhanced:not(.is-expanded) video,
+.sampling-player.enhanced:not(.is-expanded) .demo-gif{position:absolute;top:0;left:0;width:100%;height:100%}
 #moses-sampling .sampling-player.enhanced:not(.is-expanded) video{max-width:none;width:153.846154%;height:133.333333%;top:-12.222222%;left:-52.115385%}
 .sampling-player{background:#fff;border:1px solid #dbe1e9;border-radius:5px;overflow:hidden}
 .sampling-player.enhanced .sampling-window{cursor:pointer}
-.sampling-player video{display:block;width:100%;height:auto;background:#fff}
+.sampling-player video,.sampling-player .demo-gif{display:block;width:100%;height:auto;background:#fff;margin:0}
+.sampling-window picture{display:block;width:100%;height:100%}
 .sampling-controls:not([hidden]){display:flex;align-items:center;gap:6px;border-top:1px solid #edf0f4;background:#f8fafc}
 .sampling-controls button{background:none;color:#224b8d;cursor:pointer;border:0;padding:0;height:42px;width:42px;flex:none}
 .sampling-controls button:hover{background:#e8eff9}
@@ -17,7 +19,7 @@
 .sampling-time{font-size:.86em;font-variant-numeric:tabular-nums;white-space:nowrap;color:#40526b;margin:0 .45em}
 .sampling-player.is-expanded{display:flex;flex-direction:column;justify-content:center;border:none;border-radius:0;background:#101419}
 .sampling-player.is-expanded .sampling-window{flex:1;min-height:0}
-.sampling-player.is-expanded video{height:100%;object-fit:contain;background:#101419}
+.sampling-player.is-expanded video,.sampling-player.is-expanded .demo-gif{height:100%;object-fit:contain;background:#101419}
 .sampling-player.is-expanded .sampling-controls{flex:none}
 @media(max-width:600px){.sampling-controls:not([hidden]){gap:2px}.sampling-controls button{height:44px;width:44px}}
 
@@ -108,7 +110,7 @@ html[lang^="zh"] .sampling-player.needs-play:not(.is-expanded) button[data-actio
 }
 .sampling-player.is-expanded .step-comparison strong{font-size:calc(var(--film-width) * .117)}
 
-/* The original interactive diagram for blocked WeChat playback. */
+/* The interactive version takes over when the GIF is paused or scrubbed. */
 .memory-demo{
  --u-rust:#dc7928;--haddr-ink:#224b8d;--haddr-orange:#a44d0d;
  display:grid;grid-template-rows:19% 61% 20%;position:absolute;inset:0;overflow:hidden;user-select:none;
