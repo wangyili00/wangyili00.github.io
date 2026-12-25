@@ -4,9 +4,7 @@
  <meta charset="utf-8">
  <meta name="viewport" content="width=device-width,initial-scale=1">
  <title>Yili Wang - Homepage</title>
- <meta name="description" content="Yili Wang, PhD student at HKUST (Guangzhou). Trustworthy AI, machine unlearning and efficient generative modeling for molecular discovery.">
  <meta property="og:title" content="Yili Wang - Homepage">
- <meta property="og:description" content="Yili Wang, PhD student at HKUST (Guangzhou). Trustworthy AI, machine unlearning and efficient generative modeling for molecular discovery.">
  <meta name="theme-color" content="#ffffff">
  <link rel="alternate" hreflang="en" href="./">
  <link rel="alternate" hreflang="zh-CN" href="zh/">
@@ -15,7 +13,31 @@
  <link rel="stylesheet" href="assets/css/main.css">
  <link rel="stylesheet" href="assets/css/yili.css?v=17">
  <link rel="stylesheet" href="assets/css/demos.css?v=20">
-</head><body>
+ <link rel="stylesheet" href="assets/css/access.css?v=1">
+</head><body class="access-locked">
+ <main id="entry">
+  <div class="access-panel">
+   <a class="access-language" href="zh/" lang="zh-CN" hreflang="zh-CN">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4" ry="9.5"/><path d="M2.5 12H21.5"/></svg>中文
+   </a>
+   <div class="access-monogram" aria-hidden="true">YW</div>
+   <h1>Yili Wang</h1>
+   <p>Enter the password to view my homepage.</p>
+   <form method="post">
+    <label for="access-code">Password</label>
+    <div class="access-field">
+     <input id="access-code" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required aria-describedby="access-message">
+     <button type="button" class="access-view" aria-label="Show password" aria-pressed="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="access-strike" d="M3 3L21 21"/></svg>
+     </button>
+    </div>
+    <div id="access-message" role="alert"></div>
+    <button type="submit" disabled>Continue</button>
+   </form>
+   <noscript>Enable JavaScript to enter.</noscript>
+  </div>
+ </main>
+ <template id="homepage">
  <div class="masthead"><div class="masthead__inner-wrap"><div class="masthead__menu">
   <nav id="site-nav" class="greedy-nav" aria-label="Main navigation">
    <button type="button" aria-label="More navigation links" aria-expanded="false"><div class="navicon"></div></button>
@@ -160,4 +182,6 @@
   <h2 class="service-title">Journal Reviewer</h2>
   <ul><li>Expert Systems with Applications</li><li>Information Processing &amp; Management</li></ul>
   </section></div></article></div>
- <script src="assets/navigation.js?v=15" defer></script></body></html>
+ <script src="assets/navigation.js?v=15" defer></script></template>
+ <script src="assets/access.js?v=1" defer></script>
+</body></html>

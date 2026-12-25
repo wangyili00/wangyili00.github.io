@@ -1,0 +1,115 @@
+/* Only the entry screen uses these styles. */
+body.access-locked {
+  padding: 0;
+  margin: 0;
+  background: #f5f8fc;
+  color: #1a304f;
+  font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+#entry, #entry * { box-sizing: border-box; }
+#entry {
+  display: flex;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: 20px 16px;
+}
+#entry .access-panel {
+  position: relative;
+  width: 100%;
+  max-width: 404px;
+  margin: auto;
+  padding: 48px 36px 36px;
+  background: white;
+  border: 1px solid #dce4f0;
+  border-radius: 18px;
+  box-shadow: 0 12px 40px rgba(20, 50, 98, .07);
+  text-align: center;
+}
+#entry .access-language {
+  position: absolute;
+  right: 14px;
+  top: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 10px 6px;
+  color: #224b8d;
+  font-size: 14px;
+  text-decoration: none;
+}
+#entry .access-language:hover { text-decoration: underline; }
+#entry svg {
+  width: 17px;
+  height: 17px;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#entry .access-monogram {
+  width: 76px;
+  height: 76px;
+  margin: 0 auto 14px;
+  border-radius: 50%;
+  background: #eef3fa;
+  color: #224b8d;
+  font: 28px/76px "Trebuchet MS", Helvetica, sans-serif;
+}
+#entry h1 {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-family: inherit; font-weight: 700;
+  font-size: 26px;
+  line-height: 1.3;
+}
+#entry p { margin: 7px auto 25px; font-size: 15px; color: #52647c; }
+#entry form { text-align: left; margin: 0; padding: 0; background: none; }
+#entry label { display: block; margin: 0 0 7px; font-size: 14px; font-weight: 600; }
+#entry .access-field { position: relative; }
+#entry input {
+  display: block;
+  width: 100%;
+  height: 46px;
+  margin: 0;
+  padding: 0 48px 0 12px;
+  border-radius: 8px;
+  border: 1px solid #a8b8d0;
+  box-shadow: none;
+  color: #1a304f;
+  background: #fff;
+  font: inherit;
+}
+#entry input:focus { outline: 2px solid #224b8d; outline-offset: 1px; }
+#entry input[aria-invalid] { border-color: #aa3325; outline-color: #aa3325; }
+#entry button { border: none; padding: 0; cursor: pointer; font: inherit; }
+#entry .access-view {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  width: 44px;
+  height: 44px;
+  background: transparent;
+  color: #52647c;
+  display: grid;
+  place-items: center;
+}
+#entry .access-view svg { width: 21px; height: 21px; }
+#entry .access-view[aria-pressed=false] .access-strike { display: none; }
+#access-message { min-height: 31px; padding: 4px 0; font-size: 13px; color: #ab3326; }
+#entry button[type=submit] {
+  width: 100%;
+  height: 46px;
+  border-radius: 8px;
+  background: #224b8d;
+  color: white;
+  font-weight: 600;
+}
+#entry button[type=submit]:hover { background: #193e79; }
+#entry button:disabled { cursor: wait; opacity: .75; }
+#entry form:has(input[readonly]) #access-message { color: #52647c; }
+@media (max-width: 440px) {
+  #entry .access-panel { padding: 52px 22px 26px; }
+  #entry p { font-size: 14px; }
+}
