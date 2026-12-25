@@ -71,6 +71,7 @@
       const position = pendingSeek ?? video.currentTime;
       if (comparison) comparison.hidden = position < video.duration - 3;
       seek.value = position;
+      seek.style.setProperty('--progress', (position / video.duration) * 100 + '%');
       time.textContent = clock(position) + ' / ' + clock(video.duration);
       seek.setAttribute('aria-valuetext', time.textContent);
     }
@@ -80,7 +81,10 @@
         video.pause();
         return;
       }
-      video.play().catch(() => setButton(play, 'Play', 'play'));
+      video.play().catch(() => {
+        setButton(play, 'Play', 'play');
+        if (visible && video.paused) player.classList.add('needs-play');
+      });
     }
     function toggle() {
       requested = video.paused;
@@ -99,9 +103,31 @@
       else setButton(expand, 'Full screen', 'expand');
       updatePlayback();
     });
+    // A tap exposes the buttons without pausing. Keep them available while seeking.
+    let touch = false, hideTimer;
+    function showBriefly() {
+      clearTimeout(hideTimer);
+      player.classList.add('show-controls');
+      hideTimer = setTimeout(() => player.classList.remove('show-controls'), 3000);
+    }
+    player.addEventListener('pointerdown', event => {
+      touch = event.pointerType === 'touch' || event.pointerType === 'pen';
+      if (touch) clearTimeout(hideTimer);
+    });
+    for (const event of ['pointerup', 'pointercancel']) {
+      player.addEventListener(event, () => {
+        if (touch && player.classList.contains('show-controls')) showBriefly();
+      });
+    }
     play.addEventListener('click', toggle);
-    surface.addEventListener('click', toggle);
-    video.addEventListener('play', () => setButton(play, 'Pause', 'pause'));
+    surface.addEventListener('click', () => {
+      if (touch && !document.fullscreenElement) showBriefly();
+      else toggle();
+    });
+    video.addEventListener('play', () => {
+      player.classList.remove('needs-play');
+      setButton(play, 'Pause', 'pause');
+    });
     video.addEventListener('pause', () => setButton(play, 'Play', 'play'));
     video.addEventListener('loadedmetadata', progress);
     video.addEventListener('timeupdate', progress);
@@ -147,6 +173,7 @@
     document.addEventListener('visibilitychange', updatePlayback);
     motion.addEventListener('change', () => {
       requested = !motion.matches && !navigator.connection?.saveData;
+      player.classList.toggle('needs-play', !requested);
       updatePlayback();
     });
     if ('IntersectionObserver' in window) {
@@ -161,6 +188,7 @@
       clip.controls = false;
       showInlineFrames(clip);
     }
+    player.classList.toggle('needs-play', !requested);
     player.classList.add('enhanced');
     surface.style.cursor = 'pointer';
     controls.hidden = false;

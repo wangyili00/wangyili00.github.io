@@ -18,6 +18,47 @@
 .sampling-player:fullscreen .sampling-controls{flex:none}
 @media(max-width:600px){.sampling-controls:not([hidden]){gap:2px}.sampling-controls button{height:44px;width:44px}}
 
+/* Float controls in the corners, leaving the answer and the captions in place. */
+/* The recording includes its own step counters along the lower edge. */
+.sampling-player.enhanced:not(:fullscreen){position:relative;padding-bottom:10px}
+.sampling-player:not(:fullscreen) .sampling-controls:not([hidden]){
+ position:absolute;inset:auto 0 0;justify-content:space-between;
+ background:none;border:none;opacity:0;pointer-events:none;
+ transition:opacity .16s ease;
+}
+.sampling-player:not(:fullscreen) .sampling-controls button{
+ width:44px;height:44px;display:grid;place-items:center;background:none;
+}
+.sampling-player:not(:fullscreen) .sampling-controls button[hidden]{display:none}
+.sampling-player:not(:fullscreen) .sampling-controls i{
+ display:grid;place-items:center;width:30px;height:30px;font-size:14px;
+ border-radius:50%;background:#f1f5fbf5;box-shadow:0 0 0 1px #224b8d22;
+}
+.sampling-player:not(:fullscreen) button:is(:hover,:focus-visible) i{color:white;background:#224b8d}
+.sampling-player:not(:fullscreen) .sampling-controls input[type=range]{
+ appearance:none;position:absolute;inset:auto 46px -5px;
+ width:calc(100% - 92px);height:24px;
+ background:linear-gradient(to right,#224b8d var(--progress,0%),#c6d4e6 0) center / 100% 3px no-repeat;
+}
+.sampling-player:not(:fullscreen) input::-webkit-slider-thumb{
+ -webkit-appearance:none;width:10px;height:10px;border-radius:50%;background:#224b8d;
+}
+.sampling-player:not(:fullscreen) input::-moz-range-thumb{width:10px;height:10px;border:0;border-radius:50%;background:#224b8d}
+.sampling-player:not(:fullscreen) .sampling-time{
+ position:absolute;bottom:54px;left:50%;transform:translateX(-50%);
+ margin:0;padding:3px 8px;border-radius:5px;background:#183866ed;color:white;
+ font-size:12px;opacity:0;pointer-events:none;
+}
+.sampling-player:not(:fullscreen) input:is(:hover,:focus-visible,:active)+.sampling-time{opacity:1}
+.sampling-player:not(:fullscreen):is(.show-controls,.needs-play) .sampling-controls:not([hidden]),
+.sampling-player:not(:fullscreen) .sampling-controls:not([hidden]):is(:has(:focus-visible),:active){
+ opacity:1;--control-events:auto;
+}
+@media(hover:hover){
+ .sampling-player:not(:fullscreen):hover .sampling-controls:not([hidden]){opacity:1;--control-events:auto}
+}
+.sampling-player:not(:fullscreen) .sampling-controls :is(button,input){pointer-events:var(--control-events,none)}
+
 .memory-demo{
  --u-rust:#dc7928;--haddr-ink:#224b8d;--haddr-orange:#a44d0d;
  display:grid;grid-template-rows:19% 61% 20%;container-type:inline-size;user-select:none;
