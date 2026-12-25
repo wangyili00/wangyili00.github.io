@@ -3,9 +3,47 @@
   // A courtesy gate for a public, static site. Direct file URLs remain public.
   const salt = '0f9bd2de032e454a0e30d62ad8b35ed2';
   const verifier = 'c827250869f4fcaaf4820506ef7165e54eb30d90bb72a9703059fc60ed2f4f1f';
+  const linkVerifier = '4270c744bcc4321ba06ea44ea24eb6758885cd733edb773d96b6e4e3d1eb7616';
   const sessionKey = 'homepage-access-' + salt;
   const entry = document.getElementById('entry');
   const zh = document.documentElement.lang.startsWith('zh');
+
+  // Old ?v= bookmarks all point to the same document. Leave asset URLs alone.
+  // Consume a private fragment before a language switch can copy it.
+  function readAddress() {
+    const url = new URL(location.href);
+    if (url.searchParams.has('v')) url.searchParams.delete('v');
+    let token = '';
+    if (url.hash.startsWith('#access=')) {
+      const fragment = new URLSearchParams(url.hash.slice(1));
+      token = fragment.get('access');
+      const section = fragment.get('section') || '';
+      url.hash = /^[a-zA-Z0-9_-]+$/.test(section) ? section : '';
+    }
+    if (url.href !== location.href) {
+      history.replaceState(history.state, '', url.href);
+    }
+    return token;
+  }
+
+  function hex(bytes) {
+    return Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2, '0')).join('');
+  }
+
+  function unlock() {
+    if (!entry.isConnected) return;
+    try {
+      sessionStorage.setItem(sessionKey, '1');
+    } catch (_) { /* Continue without remembering the unlock. */ }
+    openHomepage();
+  }
+
+  async function checkLink(token) {
+    if (!/^[A-Za-z0-9_-]{32}$/.test(token) || !crypto.subtle) return;
+    const bytes = new TextEncoder().encode('homepage-link:' + salt + ':' + token);
+    const digest = await crypto.subtle.digest('SHA-256', bytes);
+    if (hex(digest) === linkVerifier) unlock();
+  }
 
   function openHomepage() {
     const content = document.getElementById('homepage').content;
@@ -43,6 +81,14 @@
     }
   }
 
+  const firstToken = readAddress();
+  window.addEventListener('hashchange', () => {
+    const token = readAddress();
+    if (entry.isConnected) {
+      entry.querySelector('.access-language').hash = location.hash;
+      if (token) checkLink(token);
+    }
+  });
   let unlocked = false;
   try {
     unlocked = sessionStorage.getItem(sessionKey) === '1';
@@ -80,7 +126,7 @@
       name: 'PBKDF2', hash: 'SHA-256', iterations: 600000,
       salt: Uint8Array.from(salt.match(/../g), pair => parseInt(pair, 16))
     }, key, 256);
-    return Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2, '0')).join('') === verifier;
+    return hex(bytes) === verifier;
   }
 
   form.addEventListener('submit', async event => {
@@ -97,10 +143,7 @@
     }
     input.value = '';
     if (valid) {
-      try {
-        sessionStorage.setItem(sessionKey, '1');
-      } catch (_) { /* Continue without remembering the unlock. */ }
-      openHomepage();
+      unlock();
       return;
     }
     input.readOnly = false;
@@ -112,4 +155,5 @@
     input.focus();
   });
   submit.disabled = false;
+  if (firstToken) checkLink(firstToken);
 })();
